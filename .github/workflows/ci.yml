@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, test, header drift)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Check formatting
+        run: cargo fmt --manifest-path rust/Cargo.toml --check
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+      - name: Cargo test
+        run: cargo test --manifest-path rust/Cargo.toml
+      - name: Check generated C header for drift
+        run: |
+          make headers
+          git diff --exit-code include/taskchampion_ffi.h
+
+  go-purego:
+    name: Go purego (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Build Rust FFI library
+        run: cargo build --manifest-path rust/Cargo.toml
+      - name: Run Go purego tests (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            LIB="$PWD/rust/target/debug/libtaskchampion_ffi.dylib"
+          else
+            LIB="$PWD/rust/target/debug/libtaskchampion_ffi.so"
+          fi
+          CGO_ENABLED=0 TASKCHAMPION_FFI_LIB="$LIB" go test -v ./...
+      - name: Run Go purego tests (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          $env:TASKCHAMPION_FFI_LIB = "$PWD\rust\target\debug\taskchampion_ffi.dll"
+          go test -v ./...
+
+  go-race:
+    name: Go race detector (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Build Rust FFI library
+        run: cargo build --manifest-path rust/Cargo.toml
+      - name: Run race detector tests
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            LIB="$PWD/rust/target/debug/libtaskchampion_ffi.dylib"
+          else
+            LIB="$PWD/rust/target/debug/libtaskchampion_ffi.so"
+          fi
+          TASKCHAMPION_FFI_LIB="$LIB" go test -race -count=2 ./...
+
+  go-cgo-static:
+    name: Go static CGO (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - name: Build Rust static library
+        run: cargo build --manifest-path rust/Cargo.toml
+      - name: Test static CGO build
+        run: CGO_LDFLAGS="$PWD/rust/target/debug/libtaskchampion_ffi.a" go test -tags taskchampion_cgo_static -v ./...
+      - name: Vet
+        run: |
+          go vet ./...
+          CGO_LDFLAGS="$PWD/rust/target/debug/libtaskchampion_ffi.a" go vet -tags taskchampion_cgo_static ./...

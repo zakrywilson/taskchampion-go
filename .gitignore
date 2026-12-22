@@ -1,0 +1,22 @@
+# Rust build artifacts
+rust/target/
+
+# Generated pkg-config files
+*.pc
+
+# Distribution / release staging
+dist/
+
+# Go test and coverage outputs
+*.test
+*.out
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor temporary / swap files
+*.swp
+*.swo
+*.swn
+*~

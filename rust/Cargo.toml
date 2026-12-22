@@ -1,0 +1,30 @@
+[package]
+name = "taskchampion-ffi"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Flat, versioned C-ABI shim over taskchampion v3.x for taskchampion-go"
+
+[lib]
+name = "taskchampion_ffi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["bundled", "server-local", "server-sync"]
+bundled = ["taskchampion/bundled"]
+server-local = ["taskchampion/server-local"]
+server-sync = ["taskchampion/server-sync", "taskchampion/tls-webpki-roots"]
+server-aws = ["taskchampion/server-aws", "taskchampion/tls-webpki-roots"]
+server-gcp = ["taskchampion/server-gcp", "taskchampion/tls-webpki-roots"]
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+taskchampion = { version = "3", default-features = false, features = ["storage-sqlite"] }
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+tokio-util = "0.7"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
