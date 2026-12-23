@@ -116,3 +116,17 @@ func TestParseCursor(t *testing.T) {
 * **Memory safety:** Always read caller input buffers through `read_slice` / `read_utf8` (never dereference a pointer when `len == 0`). All Rust-allocated output and error buffers must be freed via `tc_buffer_free`.
 * **Serialized actor model:** Keep all `taskchampion::Replica` access serialized inside its dedicated per-replica worker thread (`tokio` `current_thread` runtime).
 * **ABI versioning:** Increment `TC_ABI_VERSION` (and `ffi.ExpectedABIVersion` in Go) on any breaking change to exported C symbols, status codes, or wire payload schemas, and regenerate `include/taskchampion_ffi.h` with `make headers`.
+
+---
+
+## Versioning & Releases
+
+* **Never tag automatically:** Always ask before creating or pushing a `v*` tag.
+* **When to prompt:** After user-facing bug fixes, new public Go APIs, or Rust/FFI changes land on `main`, inspect `git log <last-tag>..HEAD` and ask whether to cut the next release tag or keep batching. Do not prompt after test-, CI-, or docs-only commits.
+* **SemVer:** Use `v0.1.x` for fixes/packaging and `v0.x.0` for new features or breaking changes while `< v1.0.0`.
+* **Immutable tags:** Never move, delete, or force-push a published `v*` tag (the Go module proxy caches tags immutably).
+* **Pre-tag checklist:**
+  1. Confirm CI is green on `main`.
+  2. Bump `version` in `rust/Cargo.toml` (and update `rust/Cargo.lock`) to match the tag so `Version().FFIVersion` stays accurate.
+  3. Verify `TC_ABI_VERSION` / `ffi.ExpectedABIVersion` and `include/taskchampion_ffi.h` if FFI changed.
+  4. Create an annotated `vX.Y.Z` tag and push it to trigger `.github/workflows/release.yml`.
