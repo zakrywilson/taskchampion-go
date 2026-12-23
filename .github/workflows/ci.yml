@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Check formatting
         run: cargo fmt --manifest-path rust/Cargo.toml --check
       - name: Clippy
@@ -32,7 +32,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Build Rust FFI library
         run: cargo build --manifest-path rust/Cargo.toml
       - name: Run Go purego tests (Unix)
@@ -62,7 +62,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Build Rust FFI library
         run: cargo build --manifest-path rust/Cargo.toml
       - name: Run race detector tests
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
       - name: Build Rust static library
         run: cargo build --manifest-path rust/Cargo.toml
       - name: Test static CGO build
